@@ -1,4 +1,4 @@
-// src/controllers/biblioteca.controller.js
+
 
 import * as service from '../services/biblioteca.service.js';
 
