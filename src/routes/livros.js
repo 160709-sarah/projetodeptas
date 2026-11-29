@@ -1,14 +1,10 @@
-const express = require('express');
+import express from 'express';
+import * as controller from '../controllers/biblioteca.controller.js';
+
 const router = express.Router();
 
-let livros = [
-    { id: 1, titulo: 'Dom Casmurro', autor: 'Machado de Assis' },
-    { id: 2, titulo: 'O Hobbit', autor: 'J.R.R. Tolkien' }
-];
+router.get('/', controller.listarLivros);
 
-router.get('/', (req, res) => {
-    res.json(livros);
-});
 
 
 

@@ -1,14 +1,11 @@
-const express = require('express');
+import express from 'express';
+import * as controller from '../controllers/biblioteca.controller.js';
+
 const router = express.Router();
 
-let leitores = [
-    { id: 1, nome: 'Danilo Silva', email: 'joao@email.com'},
-    { id: 2, nome: 'Eduarda Souza', email: 'maria@email.com'}
-];
+router.get('/', controller.listarLeitores);
 
-router.get('/', (req, res) => {
-    res.json(leitores);
-});
+
 
 router.post('/', (req, res) => {
     const { nome, email } = req.body;

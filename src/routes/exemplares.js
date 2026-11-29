@@ -1,14 +1,11 @@
-const express = require('express');
+import express from 'express';
+import * as controller from '../controllers/biblioteca.controller.js';
+
 const router = express.Router();
 
-let exemplares = [
-    {id: 1, livroId: 1, status: 'disponível', localizacao: 'Estante A3'},
-    { id: 2, livroId: 1, status: 'emprestado', localizacao: 'Estante A3'},
-];
+router.get('/', controller.listarExemplares);
 
-router.get('/', (req, res) => {
-    res.json(exemplares);
-});
+export default router;
 
 router.post('/', (req, res) => {
     const { livroId, status, localizacao } = req.body;
