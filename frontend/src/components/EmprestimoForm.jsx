@@ -1,16 +1,18 @@
 import { useState } from "react";
 
+//props
 export default function EmprestimoForm({
   leitores,
   itensDisponiveis,
   emprestimos,
   onEmprestar,
 }) {
+  // estados
   const [leitorId, setLeitorId] = useState("");
   const [itemId, setItemId] = useState("");
   const [erroLocal, setErroLocal] = useState(null);
 
-
+// regras de negocio
   const emprestimosAtivosDoLeitor = emprestimos.filter((emp) => {
     const idLeitorEmp =
       emp.leitor?._id || emp.leitor?.id || emp.leitorId || emp.leitor;
@@ -21,12 +23,12 @@ export default function EmprestimoForm({
   async function handleSubmit(e) {
     e.preventDefault();
     setErroLocal(null);
-
+// V1
     if (!leitorId || !itemId) {
       setErroLocal("Selecione um leitor e um item para realizar o empréstimo.");
       return;
     }
-
+// V2
     if (emprestimosAtivosDoLeitor >= 3) {
       setErroLocal("Este leitor já atingiu o limite máximo de 3 empréstimos ativos.");
       return;
@@ -34,6 +36,8 @@ export default function EmprestimoForm({
 
     const sucesso = await onEmprestar({ leitorId, itemId });
     if (sucesso) {
+
+      // Limpeza dos campos
       setLeitorId("");
       setItemId("");
     }
