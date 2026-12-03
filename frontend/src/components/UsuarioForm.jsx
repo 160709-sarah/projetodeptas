@@ -1,10 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-export default function UsuarioForm({ onSalvar }) {
+export default function UsuarioForm({ onSalvar, leitorEditando, onCancelarEdicao }) {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [telefone, setTelefone] = useState("");
   const [erroLocal, setErroLocal] = useState(null);
+
+  useEffect(() => {
+    if (leitorEditando) {
+      setNome(leitorEditando.nome || "");
+      setEmail(leitorEditando.email || "");
+      setTelefone(leitorEditando.telefone || "");
+      setErroLocal(null);
+    } else {
+      limparCampos();
+    }
+  }, [leitorEditando]);
+
+  function limparCampos() {
+    setNome("");
+    setEmail("");
+    setTelefone("");
+    setErroLocal(null);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -18,23 +36,31 @@ export default function UsuarioForm({ onSalvar }) {
     const sucesso = await onSalvar({
       nome: nome.trim(),
       email: email.trim(),
-      telefone: telefone.trim(),
+      telefone: telefone.trim() || undefined,
     });
 
     if (sucesso) {
-      setNome("");
-      setEmail("");
-      setTelefone("");
+      limparCampos();
+    }
+  }
+
+  function handleCancelar() {
+    limparCampos();
+    if (onCancelarEdicao) {
+      onCancelarEdicao();
     }
   }
 
   return (
     <form onSubmit={handleSubmit} style={{ marginBottom: "20px" }}>
-      {erroLocal && <p style={{ color: "red" }}>{erroLocal}</p>}
+      <h3>{leitorEditando ? "Editar Leitor" : "Novo Leitor"}</h3>
+
+      {erroLocal && <p role="alert" style={{ color: "red" }}>{erroLocal}</p>}
 
       <div>
-        <label>Nome: </label>
+        <label htmlFor="leitor-nome">Nome: </label>
         <input
+          id="leitor-nome"
           type="text"
           value={nome}
           onChange={(e) => setNome(e.target.value)}
@@ -43,8 +69,9 @@ export default function UsuarioForm({ onSalvar }) {
       </div>
 
       <div style={{ marginTop: "10px" }}>
-        <label>E-mail: </label>
+        <label htmlFor="leitor-email">E-mail: </label>
         <input
+          id="leitor-email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -53,8 +80,9 @@ export default function UsuarioForm({ onSalvar }) {
       </div>
 
       <div style={{ marginTop: "10px" }}>
-        <label>Telefone: </label>
+        <label htmlFor="leitor-telefone">Telefone: </label>
         <input
+          id="leitor-telefone"
           type="text"
           value={telefone}
           onChange={(e) => setTelefone(e.target.value)}
@@ -62,9 +90,21 @@ export default function UsuarioForm({ onSalvar }) {
         />
       </div>
 
-      <button type="submit" style={{ marginTop: "10px" }}>
-        Cadastrar Leitor
-      </button>
+      <div style={{ display: "flex", flexDirection: "row", gap: "10px", marginTop: "12px" }}>
+        <button type="submit">
+          {leitorEditando ? "Salvar Alterações" : "Cadastrar Leitor"}
+        </button>
+
+        {leitorEditando && (
+          <button
+            type="button"
+            onClick={handleCancelar}
+            style={{ backgroundColor: "#6b7280" }}
+          >
+            Cancelar
+          </button>
+        )}
+      </div>
     </form>
   );
 }
