@@ -1,197 +1,291 @@
-import * as livrosModel from '../models/emprestimos.model.js';
-import * as leitoresModel from '../models/leitores.model.js';
-import * as exemplaresModel from '../models/exemplares.model.js';
-import * as emprestimosModel from '../models/livro.model.js';
+const livrosModel = require('../models/livro.model');
+const leitoresModel = require('../models/leitores.model');
+const exemplaresModel = require('../models/exemplares.model');
+const emprestimosModel = require('../models/emprestimos.model');
 
-
-function paraFormatoDaApi(documento) {
- if (!documento) return null;
- const {_id, ...resto} = documento;
- return{
-  id: _id.toHexString(),
-  ...resto
- };
+function criarErro(message, status) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
 }
 
-function criarErro(mensagem, status) {
-  const erro = new Error(mensagem);
-  erro.status = status;
-  return erro;
+function formatarDocumento(doc) {
+  if (!doc) return null;
+  const { _id, ...resto } = doc;
+  return { id: _id.toString(), ...resto };
 }
 
-// livros
-
- async function listarLivros() {
-  const documentos = await livrosModel.buscarTodas();
-  return documentos.map(paraFormatoDaApi);
+// ==================== LIVROS ====================
+async function listarLivros() {
+  const livros = await livrosModel.listarTodos();
+  return livros.map(formatarDocumento);
 }
 
-async function criarLivro({ titulo, autor}) {
+async function criarLivro(dados) {
+  const { titulo, autor, ano, isbn } = dados;
+
   if (!titulo || !autor) {
-    throw criarErro('Título e autor são obrigatórios.', 400);
+    throw criarErro('Os campos titulo e autor são obrigatórios.', 400);
   }
-  const novoLivro = await livrosModel.criar({ titulo, autor });
-  return paraFormatoDaApi(novoLivro);
+
+  const novoLivro = {
+    titulo: String(titulo).trim(),
+    autor: String(autor).trim(),
+    ano: ano ? Number(ano) : null,
+    isbn: isbn ? String(isbn).trim() : null
+  };
+
+  const criado = await livrosModel.criar(novoLivro);
+  return formatarDocumento(criado);
 }
 
-async function atualizarLivro(id, { titulo, autor }) {
-  const livroAtual = await livrosModel.buscarPorId(id);
-  if (!livroAtual) {
+async function atualizarLivro(id, dados) {
+  if (!livrosModel.idValido(id)) {
+    throw criarErro('ID de livro inválido.', 400);
+  }
+
+  const livroExistente = await livrosModel.buscarPorId(id);
+  if (!livroExistente) {
     throw criarErro('Livro não encontrado.', 404);
   }
 
-  const dadosAtualizados = {
-    titulo: titulo || livroAtual.titulo,
-    autor: autor || livroAtual.autor
-  };
-  const atualizado = await livrosModel.atualizar(id, dadosAtualizados);
-  return paraFormatoDaApi(atualizado);
+  const atualizacao = {};
+  if (dados.titulo !== undefined) atualizacao.titulo = String(dados.titulo).trim();
+  if (dados.autor !== undefined) atualizacao.autor = String(dados.autor).trim();
+  if (dados.ano !== undefined) atualizacao.ano = dados.ano ? Number(dados.ano) : null;
+  if (dados.isbn !== undefined) atualizacao.isbn = dados.isbn ? String(dados.isbn).trim() : null;
+
+  const atualizado = await livrosModel.atualizar(id, atualizacao);
+  return formatarDocumento(atualizado);
 }
 
 async function removerLivro(id) {
-  const livro = await livrosModel.buscarPorId(id);
-  if (!livro) {
+  if (!livrosModel.idValido(id)) {
+    throw criarErro('ID de livro inválido.', 400);
+  }
+
+  const removido = await livrosModel.remover(id);
+  if (!removido) {
     throw criarErro('Livro não encontrado.', 404);
   }
-  await livrosModel.remover(id);
-  return paraFormatoDaApi(livro);
+
+  return formatarDocumento(removido);
 }
 
-// leitores
-
-
+// ==================== LEITORES ====================
 async function listarLeitores() {
-  const documentos = await leitoresModel.buscarTodas();
-  return documentos.map(paraFormatoDaApi);
+  const leitores = await leitoresModel.listarTodos();
+  return leitores.map(formatarDocumento);
 }
 
-async function criarLeitor({ nome, email }) {
+async function criarLeitor(dados) {
+  const { nome, email, telefone } = dados;
+
   if (!nome || !email) {
-    throw criarErro('Nome e email são obrigatórios.', 400);
+    throw criarErro('Os campos nome e email são obrigatórios.', 400);
   }
-  const novoLeitor = await leitoresModel.criar({ nome, email });
-  return paraFormatoDaApi(novoLeitor);
+
+  const novoLeitor = {
+    nome: String(nome).trim(),
+    email: String(email).trim(),
+    telefone: telefone ? String(telefone).trim() : null
+  };
+
+  const criado = await leitoresModel.criar(novoLeitor);
+  return formatarDocumento(criado);
 }
 
-async function atualizarLeitor(id, { nome, email }) {
-  const leitorAtual = await leitoresModel.buscarPorId(id);
-  if (!leitorAtual) {
+async function atualizarLeitor(id, dados) {
+  if (!leitoresModel.idValido(id)) {
+    throw criarErro('ID de leitor inválido.', 400);
+  }
+
+  const leitorExistente = await leitoresModel.buscarPorId(id);
+  if (!leitorExistente) {
     throw criarErro('Leitor não encontrado.', 404);
   }
 
-  const dadosAtualizados = {
-    nome: nome || leitorAtual.nome,
-    email: email || leitorAtual.email
-  };
+  const atualizacao = {};
+  if (dados.nome !== undefined) atualizacao.nome = String(dados.nome).trim();
+  if (dados.email !== undefined) atualizacao.email = String(dados.email).trim();
+  if (dados.telefone !== undefined) atualizacao.telefone = dados.telefone ? String(dados.telefone).trim() : null;
 
-  const atualizado = await leitoresModel.atualizar(id, dadosAtualizados);
-  return paraFormatoDaApi(atualizado);
+  const atualizado = await leitoresModel.atualizar(id, atualizacao);
+  return formatarDocumento(atualizado);
 }
 
 async function removerLeitor(id) {
-  const leitor = await leitoresModel.buscarPorId(id);
-  if (!leitor) {
+  if (!leitoresModel.idValido(id)) {
+    throw criarErro('ID de leitor inválido.', 400);
+  }
+
+  const removido = await leitoresModel.remover(id);
+  if (!removido) {
     throw criarErro('Leitor não encontrado.', 404);
   }
-  await leitoresModel.remover(id);
-  return paraFormatoDaApi(leitor);
+
+  return formatarDocumento(removido);
 }
 
-//exemplares
-
- async function listarExemplares() {
-  const documentos = await exemplaresModel.buscarTodas();
-  return documentos.map(paraFormatoDaApi);
+// ==================== EXEMPLARES ====================
+async function listarExemplares() {
+  const exemplares = await exemplaresModel.listarTodos();
+  return exemplares.map(formatarDocumento);
 }
 
-async function criarExemplar({ livroId, status, localizacao }) {
-  if (!livroId || !status || !localizacao) {
-    throw criarErro('Livro, status e localização são obrigatórios.', 400);
+async function criarExemplar(dados) {
+  const { livroId, codigo, status } = dados;
+
+  if (!livroId || !codigo) {
+    throw criarErro('Os campos livroId e codigo são obrigatórios.', 400);
   }
-  const novoExemplar = await exemplaresModel.criar({ livroId, status, localizacao });
-  return paraFormatoDaApi(novoExemplar);
-}
 
-async function atualizarExemplar(id, { livroId, status, localizacao }) {
-  const exemplarAtual = await exemplaresModel.buscarPorId(id);
-  if (!exemplarAtual) {
-    throw criarErro('Exemplar não encontrado.', 404);
+  if (!livrosModel.idValido(livroId)) {
+    throw criarErro('livroId inválido.', 400);
   }
-  const dadosAtualizados = {
-    livroId: livroId || exemplarAtual.livroId,
-    status: status || exemplarAtual.status,
-    localizacao: localizacao || exemplarAtual.localizacao
+
+  const livro = await livrosModel.buscarPorId(livroId);
+  if (!livro) {
+    throw criarErro('Livro informado não encontrado.', 404);
+  }
+
+  const novoExemplar = {
+    livroId: String(livroId),
+    codigo: String(codigo).trim(),
+    status: status || 'disponivel'
   };
 
-  const atualizado = await exemplaresModel.atualizar(id, dadosAtualizados);
-  return paraFormatoDaApi(atualizado);
+  const criado = await exemplaresModel.criar(novoExemplar);
+  return formatarDocumento(criado);
+}
+
+async function atualizarExemplar(id, dados) {
+  if (!exemplaresModel.idValido(id)) {
+    throw criarErro('ID de exemplar inválido.', 400);
+  }
+
+  const exemplarExistente = await exemplaresModel.buscarPorId(id);
+  if (!exemplarExistente) {
+    throw criarErro('Exemplar não encontrado.', 404);
+  }
+
+  const atualizacao = {};
+  if (dados.livroId !== undefined) {
+    if (!livrosModel.idValido(dados.livroId)) {
+      throw criarErro('livroId inválido.', 400);
+    }
+    atualizacao.livroId = String(dados.livroId);
+  }
+  if (dados.codigo !== undefined) atualizacao.codigo = String(dados.codigo).trim();
+  if (dados.status !== undefined) atualizacao.status = String(dados.status).trim();
+
+  const atualizado = await exemplaresModel.atualizar(id, atualizacao);
+  return formatarDocumento(atualizado);
 }
 
 async function removerExemplar(id) {
-  const exemplar = await exemplaresModel.buscarPorId(id);
+  if (!exemplaresModel.idValido(id)) {
+    throw criarErro('ID de exemplar inválido.', 400);
+  }
+
+  const removido = await exemplaresModel.remover(id);
+  if (!removido) {
+    throw criarErro('Exemplar não encontrado.', 404);
+  }
+
+  return formatarDocumento(removido);
+}
+
+// ==================== EMPRÉSTIMOS ====================
+async function listarEmprestimos() {
+  const emprestimos = await emprestimosModel.listarTodos();
+  return emprestimos.map(formatarDocumento);
+}
+
+async function criarEmprestimo(dados) {
+  const { leitorId, exemplarId, dataEmprestimo, dataDevolucaoPrevista } = dados;
+
+  if (!leitorId || !exemplarId) {
+    throw criarErro('Os campos leitorId e exemplarId são obrigatórios.', 400);
+  }
+
+  if (!leitoresModel.idValido(leitorId) || !exemplaresModel.idValido(exemplarId)) {
+    throw criarErro('leitorId ou exemplarId inválido.', 400);
+  }
+
+  const leitor = await leitoresModel.buscarPorId(leitorId);
+  if (!leitor) {
+    throw criarErro('Leitor não encontrado.', 404);
+  }
+
+  const exemplar = await exemplaresModel.buscarPorId(exemplarId);
   if (!exemplar) {
     throw criarErro('Exemplar não encontrado.', 404);
   }
-  await exemplaresModel.remover(id);
-  return paraFormatoDaApi(exemplar);
-}
 
-// emprestimos
+  if (exemplar.status !== 'disponivel') {
+    throw criarErro('Este exemplar não está disponível para empréstimo.', 400);
+  }
 
-async function listarEmprestimos() {
-  const documentos = await emprestimosModel.buscarTodas();
-  return documentos.map(paraFormatoDaApi);
-}
+  const ativosDoLeitor = await emprestimosModel.contarAtivosPorLeitor(leitorId);
+  if (ativosDoLeitor >= 3) {
+    throw criarErro('O leitor já atingiu o limite máximo de 3 empréstimos ativos.', 400);
+  }
 
-async function criarEmprestimo({ leitorId, exemplarId, livroId }) {
- if (!leitorId || !exemplarId || !livroId) {
-  throw criarErro('Leitor, exemplar e livro são obrigatórios.', 400);
- }
+  const novoEmprestimo = {
+    leitorId: String(leitorId),
+    exemplarId: String(exemplarId),
+    dataEmprestimo: dataEmprestimo || new Date().toISOString().split('T')[0],
+    dataDevolucaoPrevista: dataDevolucaoPrevista || null,
+    dataDevolucaoReal: null,
+    status: 'ativo'
+  };
 
- const emprestimosAtivosLeitor = await emprestimosModel.contarAtivosPorLeitor(leitorId);
- if (emprestimosAtivosLeitor >= 3) {
-  throw criarErro('O leitor já possui 3 empréstimos ativos.', 400);
- }
+  const criado = await emprestimosModel.criar(novoEmprestimo);
+  await exemplaresModel.atualizar(exemplarId, { status: 'emprestado' });
 
- const emprestimosAtivos = await emprestimosModel.buscarAtivosPorLeitor(leitorId);
- if (emprestimosAtivos>= 3) {
-  throw criarErro('O leitor já possui 3 empréstimos ativos.', 400);
- }
-
- const exemplarEmprestado = await emprestimosModel.buscarAtivosPorExemplar(exemplarId);
- if (exemplarEmprestado) {
-  throw criarErro('O exemplar já está emprestado.', 400);
- }
-
- const novoEmprestimo = await emprestimosModel.criar({ leitorId, exemplarId, livroId, dataEmprestimo: new Date(), dataDevolucao: null });
- return paraFormatoDaApi(novoEmprestimo);
+  return formatarDocumento(criado);
 }
 
 async function devolverEmprestimo(id) {
+  if (!emprestimosModel.idValido(id)) {
+    throw criarErro('ID de empréstimo inválido.', 400);
+  }
+
   const emprestimo = await emprestimosModel.buscarPorId(id);
   if (!emprestimo) {
     throw criarErro('Empréstimo não encontrado.', 404);
   }
 
-  if(!emprestimo){
-    throw criarErro('Empréstimo não encontrado.', 404);
+  if (emprestimo.status === 'devolvido') {
+    throw criarErro('Este empréstimo já foi devolvido.', 400);
   }
 
-  if (emprestimo.dataDevolucao !== null) {
-    throw criarErro('O empréstimo já foi devolvido.', 400);
-  }
+  const atualizado = await emprestimosModel.atualizar(id, {
+    status: 'devolvido',
+    dataDevolucaoReal: new Date().toISOString().split('T')[0]
+  });
 
-  const atualizado = await emprestimosModel.atualizar(id, { dataDevolucao: new Date().toISOString().split('T')[0] });
-  return paraFormatoDaApi(atualizado);
+  await exemplaresModel.atualizar(emprestimo.exemplarId, { status: 'disponivel' });
+
+  return formatarDocumento(atualizado);
 }
 
 async function removerEmprestimo(id) {
-  const emprestimo = await emprestimosModel.buscarPorId(id);
-  if (!emprestimo) {
+  if (!emprestimosModel.idValido(id)) {
+    throw criarErro('ID de empréstimo inválido.', 400);
+  }
+
+  const removido = await emprestimosModel.remover(id);
+  if (!removido) {
     throw criarErro('Empréstimo não encontrado.', 404);
   }
-  await emprestimosModel.remover(id);
-  return paraFormatoDaApi(emprestimo);
+
+  if (removido.status === 'ativo') {
+    await exemplaresModel.atualizar(removido.exemplarId, { status: 'disponivel' });
+  }
+
+  return formatarDocumento(removido);
 }
 
 module.exports = {
@@ -211,4 +305,4 @@ module.exports = {
   criarEmprestimo,
   devolverEmprestimo,
   removerEmprestimo
-}
+};

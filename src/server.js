@@ -1,4 +1,4 @@
-require('dontev').config();
+require('dotenv').config();
 
 const app = require('./app');
 const { conectar } = require('./config/database');

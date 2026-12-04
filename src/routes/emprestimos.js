@@ -5,7 +5,7 @@ const router = express.Router();
 
 router.get('/', controller.listarEmprestimos);
 router.post('/', controller.criarEmprestimo);
-router.put('/:id', controller.atualizarEmprestimo);
+router.put('/:id', controller.devolverEmprestimo);
 router.delete('/:id', controller.removerEmprestimo);
 
 module.exports = router;

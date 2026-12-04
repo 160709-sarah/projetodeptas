@@ -1,44 +1,38 @@
-const { ObjectId} = require('mongodb');
-const { obterBanco } = require('../config/database');
+const { ObjectId } = require('mongodb');
+const { getDb } = require('../config/database');
 
-function colecao() {
-    return obterBanco().collection('livros');
+const COLLECTION = 'livros';
+
+function idValido(id) {
+  return ObjectId.isValid(id);
 }
 
-async function buscarTodas() {
-    return await colecao().find().toArray();
+async function listarTodos() {
+  return getDb().collection(COLLECTION).find().toArray();
 }
 
 async function buscarPorId(id) {
-    if (!ObjectId.isValid(id)) return null;
-    return await colecao().findOne({ _id: new ObjectId(id) });
+  return getDb().collection(COLLECTION).findOne({ _id: new ObjectId(id) });
 }
 
 async function criar(dados) {
-    const resultado = await colecao().insertOne(dados);
-    return { _id: resultado.insertedId, ...dados };
+  const resultado = await getDb().collection(COLLECTION).insertOne(dados);
+  return { _id: resultado.insertedId, ...dados };
 }
 
 async function atualizar(id, dados) {
-    if (!ObjectId.isValid(id)) return null;
-    const resultado = await colecao().findOneAndUpdate(
-        { _id: new ObjectId(id) },
-        { $set: dados },
-        { returnDocument: 'after' }
-    );
-    return resultado.value;
+  await getDb().collection(COLLECTION).updateOne(
+    { _id: new ObjectId(id) },
+    { $set: dados }
+  );
+  return buscarPorId(id);
 }
 
 async function remover(id) {
-    if (!ObjectId.isValid(id)) return false;
-    const resultado = await colecao().deleteOne({ _id: new ObjectId(id) });
-    return resultado.deletedCount > 0;
+  const doc = await buscarPorId(id);
+  if (!doc) return null;
+  await getDb().collection(COLLECTION).deleteOne({ _id: new ObjectId(id) });
+  return doc;
 }
 
-module.exports = {
-    buscarTodas,
-    buscarPorId,
-    criar,
-    atualizar,
-    remover
-};
+module.exports = { idValido, listarTodos, buscarPorId, criar, atualizar, remover };

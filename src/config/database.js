@@ -1,39 +1,31 @@
 const { MongoClient } = require('mongodb');
 
-let client;
-let db;
+let db = null;
 
-async function conectar() {
-  const uri = process.env.MONGODB_URI;
-  const nomeDoBanco = process.env.MONGODB_DB_NAME;
+async function connectToDatabase() {
+  if (db) return db;
 
-  if (!uri || !nomeDoBanco) {
-    throw new Error('Defina MONGODB_URI e MONGODB_DB_NAME no arquivo .env.');
-  }
+  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017';
+  const dbName = process.env.MONGODB_DB || 'projetodeptas';
 
-  client = new MongoClient(uri);
+  const client = new MongoClient(uri);
   await client.connect();
 
-  db = client.db(nomeDoBanco);
-  console.log(`Conectado ao MongoDB: ${nomeDoBanco}`);
+  db = client.db(dbName);
+  console.log(`Conectado ao MongoDB: ${dbName}`);
   return db;
 }
 
-function obterBanco() {
+function getDb() {
   if (!db) {
-    throw new Error('Banco de dados não conectado. Chame conectar() primeiro.');
+    throw new Error('Banco de dados não inicializado. Chame connectToDatabase primeiro.');
   }
   return db;
-}
-
-async function desconectar() {
-  if (client) {
-    await client.close();
-  }
 }
 
 module.exports = {
-  conectar,
-  obterBanco,
-  desconectar
+  conectar: connectToDatabase,
+  connectToDatabase,
+  conectarMongo: connectToDatabase,
+  getDb
 };
