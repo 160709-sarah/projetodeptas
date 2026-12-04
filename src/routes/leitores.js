@@ -1,55 +1,11 @@
-import express from 'express';
-import * as controller from '../controllers/biblioteca.controller.js';
+const express = require('express');
+const controller = require('../controllers/biblioteca.controller');
 
 const router = express.Router();
 
 router.get('/', controller.listarLeitores);
-
-
-
-router.post('/', (req, res) => {
-    const { nome, email } = req.body;
-    
-    if (!nome || !email) {
-        return res.status(400).json({ error: 'Nome e email são obrigatórios' });
-    }
-
-    const novoLeitor = {
-        id: leitores.length + 1,
-        nome,
-        email
-    };
-
-    leitores.push(novoLeitor);
-    res.status(201).json(novoLeitor);
-});
-
-router.put('/:id', (req, res) => {
-    const id = parseInt(req.params.id);
-    const { nome, email } = req.body;
-
-    const leitor = leitores.find(l => l.id === id);
-
-    if (!leitor) {
-        return res.status(404).json({ error: 'Leitor não encontrado' });
-    }
-
-    if (nome) leitor.nome = nome;
-    if (email) leitor.email = email;
-
-    res.json(leitor);
-});
-
-router.delete('/:id', (req, res) => {
-    const id = parseInt(req.params.id);
-    const index = leitores.findIndex(l => l.id === id);
-
-    if (index === -1) {
-        return res.status(404).json({ error: 'Leitor não encontrado' });
-    }
-
-    const leitorRemovido = leitores.splice(index, 1);
-    res.json({ mensagem: 'Leitor removido com sucesso', leitor: leitorRemovido[0] });
-}); 
+router.post('/', controller.criarLeitor);
+router.put('/:id', controller.atualizarLeitor);
+router.delete('/:id', controller.removerLeitor);
 
 module.exports = router;
