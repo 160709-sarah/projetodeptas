@@ -1,24 +1,20 @@
-
-
-
 const express = require('express');
+const livrosRoutes = require('./routes/livros');
+const leitoresRoutes = require('./routes/leitores');
+const exemplaresRoutes = require('./routes/exemplares');
+const emprestimosRoutes = require('./routes/emprestimos');
+
 const app = express();
-const PORT = 3000;
 
 app.use(express.json());
 
-const livrosRoutes = require('./routes/livros');
 app.use('/livros', livrosRoutes);
+app.use('/leitores', leitoresRoutes);
+app.use('/exemplares', exemplaresRoutes);
+app.use('/emprestimos', emprestimosRoutes);
 
-app.listen(PORT, () => {
-    console.log(`Servidor rodando na porta ${PORT}`);
+app.use((req, res) => {
+    res.status(404).json({ error: 'Rota não encontrada.' });
 });
 
-const exemplaresRoutes = require('./routes/exemplares');
-app.use('/exemplares', exemplaresRoutes);
-
-const leitoresRoutes = require('./routes/leitores');
-app.use('/leitores', leitoresRoutes);
-
-const emprestimosRoutes = require('./routes/emprestimos');
-app.use('/emprestimos', emprestimosRoutes);
+module.exports = app;
