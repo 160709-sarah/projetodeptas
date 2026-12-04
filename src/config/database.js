@@ -15,11 +15,14 @@ async function conectar() {
   await client.connect();
 
   db = client.db(nomeDoBanco);
-
+  console.log(`Conectado ao MongoDB: ${nomeDoBanco}`);
   return db;
 }
 
 function obterBanco() {
+  if (!db) {
+    throw new Error('Banco de dados não conectado. Chame conectar() primeiro.');
+  }
   return db;
 }
 
