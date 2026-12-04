@@ -1,7 +1,7 @@
-import * as livrosModel from '../models/livro.model.js';
+import * as livrosModel from '../models/emprestimos.model.js';
 import * as leitoresModel from '../models/leitores.model.js';
 import * as exemplaresModel from '../models/exemplares.model.js';
-import * as emprestimosModel from '../models/emprestimos.model.js';
+import * as emprestimosModel from '../models/livro.model.js';
 
 
 function paraFormatoDaApi(documento) {
